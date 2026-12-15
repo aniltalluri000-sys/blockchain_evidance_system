@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blockchain · Blockchain Evidence System</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main>
+<h1>Blockchain records</h1>
+<p class="lede">Every block stores a file hash and the hash of the block before it. Integrity is re-checked each time this page loads.</p>
+<div class="row" style="margin-bottom:20px"><span id="status" class="pill">Checking integrity…</span><a class="btn" href="/api/blockchain/download" style="margin-left:auto">Download blockchain.json</a></div>
+<div class="chain" id="chain"><div class="empty">Loading…</div></div>
+</main>
+<script src="/app.js"></script>
+<script>
+
+const chainEl = document.getElementById("chain");
+const statusEl = document.getElementById("status");
+Promise.all([api("/blockchain"), api("/blockchain/validate")]).then(([{ chain }, v]) => {
+  statusEl.className = "pill " + (v.valid ? "ok" : "bad");
+  statusEl.textContent = v.valid ? `✔ Chain valid · ${v.length} blocks` : `✖ Chain broken · ${v.problems.length} problem(s)`;
+  const broken = new Map(v.problems.map((p) => [p.index, p.issue]));
+  chainEl.innerHTML = chain.slice().reverse().map((b, i) => `${i ? `<div class="link"></div>` : ""}<div class="block${broken.has(b.index) ? " bad" : ""}">
+    <div class="idx">#${b.index}</div>
+    <div><div class="title">${esc(b.filename)}</div>
+    ${broken.has(b.index) ? `<div class="pill bad" style="margin-top:6px">${esc(broken.get(b.index))}</div>` : ""}
+    <dl><dt>Timestamp</dt><dd>${esc(b.timestamp)}</dd>
+    <dt>File hash</dt><dd class="mono">${esc(b.file_hash)}</dd>
+    <dt>Previous hash</dt><dd class="mono">${esc(b.previous_hash)}</dd>
+    <dt>Block hash</dt><dd class="mono">${esc(b.current_hash)}</dd></dl></div></div>`).join("");
+}).catch((e) => { statusEl.className = "pill bad"; statusEl.textContent = "Could not load"; chainEl.innerHTML = `<div class="empty">${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>

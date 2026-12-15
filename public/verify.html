@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify Evidence · Blockchain Evidence System</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main>
+<h1>Verify digital evidence</h1>
+<p class="lede">Select the file and its case ID. The file is re-hashed in your browser and compared with the hash recorded on the chain.</p>
+<form class="card" id="form" style="max-width:720px" novalidate>
+  <div class="field"><label for="case_id">Case ID</label><input type="text" id="case_id" maxlength="100" required></div>
+  <div class="field"><label>Evidence file</label><div class="drop" id="drop"><input type="file" id="file"><div class="label">Click or drop a file here</div><div class="hashline"></div></div></div>
+  <button class="btn primary" id="submit">Verify evidence</button>
+  <div id="result"></div>
+</form>
+</main>
+<script src="/app.js"></script>
+<script>
+
+const drop = setupDrop(document.getElementById("drop"));
+const out = document.getElementById("result");
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const caseId = document.getElementById("case_id").value.trim();
+  if (!caseId || !drop.file) { out.innerHTML = `<div class="alert warn"><strong>Enter a case ID and choose a file.</strong></div>`; return; }
+  const btn = document.getElementById("submit");
+  btn.disabled = true; btn.textContent = "Verifying…";
+  try {
+    const hash = await drop.hash();
+    const r = await api("/verify", { method: "POST", body: JSON.stringify({ case_id: caseId, filename: drop.file.name, file_hash: hash }) });
+    const cls = r.status === "authentic" ? "ok" : r.status === "tampered" ? "bad" : "warn";
+    const title = r.status === "authentic" ? "✔ Authentic" : r.status === "tampered" ? "✖ Tampered" : "Not found";
+    let meta = "";
+    if (r.record) meta += `Recorded: ${esc(r.record.filename)} by ${esc(r.record.investigator)} on ${fmtTime(r.record.upload_time)}<br><span class="mono">Recorded hash: ${esc(r.record.file_hash)}</span><br>`;
+    meta += `<span class="mono">This file: ${esc(hash)}</span>`;
+    if (r.blocks && r.blocks.length) meta += `<br>Found in block${r.blocks.length > 1 ? "s" : ""} #${r.blocks.join(", #")}`;
+    out.innerHTML = `<div class="alert ${cls}"><strong>${title}</strong>${esc(r.message)}<div class="meta" style="margin-top:8px">${meta}</div></div>`;
+  } catch (err) {
+    out.innerHTML = `<div class="alert bad"><strong>Verification failed</strong>${esc(err.message)}</div>`;
+  } finally { btn.disabled = false; btn.textContent = "Verify evidence"; }
+});
+</script>
+</body>
+</html>

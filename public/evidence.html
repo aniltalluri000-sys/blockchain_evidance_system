@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidence Records · Blockchain Evidence System</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main>
+<h1>Evidence records</h1>
+<p class="lede">All registered evidence, newest first.</p>
+<div class="table-wrap" id="records"><div class="empty">Loading…</div></div>
+</main>
+<script src="/app.js"></script>
+<script>
+
+function renderRecords(records, target) {
+  if (!records.length) { target.innerHTML = `<div class="empty">No evidence records found.</div>`; return; }
+  target.innerHTML = `<table><thead><tr><th>Case ID</th><th>Investigator</th><th>Description</th><th>Filename</th><th>SHA-256 hash</th><th>Block</th><th>Upload time</th></tr></thead><tbody>${records.map((r) => `<tr><td>${esc(r.case_id)}</td><td>${esc(r.investigator)}</td><td>${esc(r.description)}</td><td>${esc(r.filename)}</td><td class="mono">${esc(r.file_hash)}</td><td>#${esc(r.block_index)}</td><td style="white-space:nowrap">${fmtTime(r.upload_time)}</td></tr>`).join("")}</tbody></table>`;
+}
+const target = document.getElementById("records");
+api("/evidence").then((r) => renderRecords(r.records, target)).catch((e) => { target.innerHTML = `<div class="empty">Could not load records: ${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>

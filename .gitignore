@@ -3,3 +3,6 @@ __pycache__/
 evidence.db
 evidence/*
 !evidence/.gitkeep
+node_modules/
+.netlify/*
+!.netlify/results.md
