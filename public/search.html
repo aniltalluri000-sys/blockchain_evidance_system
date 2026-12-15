@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search Evidence · Blockchain Evidence System</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main>
+<h1>Search evidence by case ID</h1>
+<p class="lede">Find every file registered under a case.</p>
+<form class="card row" id="form" style="margin-bottom:20px">
+  <input type="text" id="case_id" placeholder="Enter case ID" maxlength="100" required style="flex:1;min-width:220px">
+  <button class="btn primary">Search</button>
+</form>
+<div class="table-wrap" id="records" hidden></div>
+</main>
+<script src="/app.js"></script>
+<script>
+
+function renderRecords(records, target) {
+  if (!records.length) { target.innerHTML = `<div class="empty">No evidence records found.</div>`; return; }
+  target.innerHTML = `<table><thead><tr><th>Case ID</th><th>Investigator</th><th>Description</th><th>Filename</th><th>SHA-256 hash</th><th>Block</th><th>Upload time</th></tr></thead><tbody>${records.map((r) => `<tr><td>${esc(r.case_id)}</td><td>${esc(r.investigator)}</td><td>${esc(r.description)}</td><td>${esc(r.filename)}</td><td class="mono">${esc(r.file_hash)}</td><td>#${esc(r.block_index)}</td><td style="white-space:nowrap">${fmtTime(r.upload_time)}</td></tr>`).join("")}</tbody></table>`;
+}
+const target = document.getElementById("records");
+const input = document.getElementById("case_id");
+async function run(caseId) {
+  target.hidden = false; target.innerHTML = '<div class="empty">Searching…</div>';
+  try { const r = await api("/evidence?case_id=" + encodeURIComponent(caseId)); renderRecords(r.records, target); }
+  catch (e) { target.innerHTML = `<div class="empty">Search failed: ${esc(e.message)}</div>`; }
+}
+document.getElementById("form").addEventListener("submit", (e) => {
+  e.preventDefault(); const c = input.value.trim(); if (!c) return;
+  history.replaceState(null, "", "?case_id=" + encodeURIComponent(c)); run(c);
+});
+const initial = new URLSearchParams(location.search).get("case_id");
+if (initial) { input.value = initial; run(initial); }
+</script>
+</body>
+</html>

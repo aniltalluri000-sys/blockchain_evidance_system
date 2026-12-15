@@ -1,72 +1,40 @@
 # Blockchain Evidence System
 
-A Flask application for recording digital evidence, generating SHA-256 file hashes, and storing evidence metadata in a simple hash-linked blockchain.
+A web app for recording digital evidence, fingerprinting files with SHA-256, and storing each record in a hash-linked blockchain. It runs on Netlify: static pages in `public/`, an API in a Netlify Function (`netlify/functions/api.mts`), and data in Netlify Database (Postgres).
 
 ## Features
 
-- Upload evidence with a case ID, investigator, and description
-- Generate a SHA-256 hash for each uploaded file
-- Append evidence hashes to `blockchain.json`
-- Store searchable evidence metadata in a local SQLite database
-- Verify whether a file matches its stored hash
-- View the blockchain and download its JSON representation
+- Register evidence with a case ID, investigator, and description
+- SHA-256 hashes are computed in the browser, so evidence files never leave the user's device
+- Every record appends a block that links to the previous block's hash
+- Verify a file against its recorded hash (authentic / tampered / not found)
+- Search records by case ID
+- View the chain with a live integrity check, and download it as `blockchain.json`
 
-## Requirements
+## Pages
 
-- Python 3.10 or newer
-- Flask
-
-## Setup
-
-Create and activate a virtual environment, then install Flask:
-
-```bash
-python -m venv .venv
-```
-
-Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-macOS/Linux:
-
-```bash
-source .venv/bin/activate
-```
-
-```bash
-pip install Flask
-```
-
-## Run
-
-```bash
-python app.py
-```
-
-Open <http://127.0.0.1:5000> in a browser.
-
-## Routes
-
-| Route | Purpose |
+| Path | Purpose |
 | --- | --- |
-| `/` | Upload evidence and view totals |
-| `/evidence` | View stored evidence records |
-| `/verify` | Verify an evidence file against its stored hash |
-| `/search` | Search records by case ID |
-| `/blockchain` | View the hash-linked blockchain |
-| `/download` | Download `blockchain.json` |
+| `/` | Register evidence and view totals |
+| `/verify` | Verify a file against its stored hash |
+| `/blockchain` | View and validate the chain |
+| `/evidence` | All evidence records |
+| `/search` | Search by case ID |
+| `/download` | Download the chain as JSON |
 
-## Data files
+## API
 
-- `blockchain.json` stores the hash-linked chain.
-- `evidence.db` is created locally by SQLite when the app starts.
-- Uploaded files are stored in `evidence/`.
+`GET /api/stats`, `GET /api/evidence[?case_id=]`, `POST /api/evidence`, `POST /api/verify`, `GET /api/blockchain`, `GET /api/blockchain/validate`, `GET /api/blockchain/download`.
 
-The repository excludes the local database, uploaded evidence, and Python cache files through `.gitignore`. Do not commit confidential evidence or production data.
+## Development
+
+```bash
+npm install
+netlify dev
+```
+
+The database schema lives in `db/schema.ts`. After changing it, run `npx drizzle-kit generate --name <change>`. Netlify applies migrations from `netlify/database/migrations/` on deploy. `blockchain.json` is the chain from the original Python version; it is imported into the database by a migration, and block hashes use the same format, so the old blocks still validate.
 
 ## Note
 
-This is an educational project. Before using it for real investigations, add authentication, authorization, secure file handling, input validation, audit logging, encrypted storage, and a production database.
+This is an educational project. Before using it for real investigations, add authentication, authorization, audit logging, and access controls.

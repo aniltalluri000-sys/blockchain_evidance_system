@@ -1,0 +1,7 @@
+[build]
+  publish = "public"
+
+[[redirects]]
+  from = "/download"
+  to = "/api/blockchain/download"
+  status = 200

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register Evidence · Blockchain Evidence System</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main>
+<h1>Digital Evidence Integrity</h1>
+<p class="lede">Register evidence files with their SHA-256 fingerprint. Each record is appended to a hash-linked chain, so any later change to the file or the record can be detected.</p>
+<div class="stats">
+  <div class="stat"><div class="label">Total evidence</div><div class="value" id="s-total">–</div></div>
+  <div class="stat"><div class="label">Blockchain blocks</div><div class="value" id="s-blocks">–</div></div>
+  <div class="stat"><div class="label">Chain integrity</div><div class="value" id="s-valid">–</div></div>
+</div>
+<div class="grid two">
+  <form class="card" id="form" novalidate>
+    <h2>Register new evidence</h2>
+    <div class="field"><label for="case_id">Case ID</label><input type="text" id="case_id" maxlength="100" required></div>
+    <div class="field"><label for="investigator">Investigator name</label><input type="text" id="investigator" maxlength="120" required></div>
+    <div class="field"><label for="description">Description</label><textarea id="description" maxlength="2000" required></textarea></div>
+    <div class="field"><label>Evidence file</label><div class="drop" id="drop"><input type="file" id="file"><div class="label">Click or drop a file here</div><div class="hashline"></div></div></div>
+    <button class="btn primary" id="submit">Register evidence</button>
+    <div id="result"></div>
+  </form>
+  <div class="card">
+    <h2>How it works</h2>
+    <ol class="muted" style="padding-left:18px;margin:0">
+      <li>Your browser computes the file's SHA-256 hash. The file itself never leaves your device.</li>
+      <li>The hash and case details are stored, and a new block is added that links to the previous block's hash.</li>
+      <li>Later, use <a href="/verify">Verify</a> to re-hash a file and confirm it hasn't changed.</li>
+      <li>The <a href="/blockchain">Blockchain</a> page re-checks every block to prove the chain is intact.</li>
+    </ol>
+    <div class="row" style="margin-top:20px">
+      <a class="btn" href="/verify">Verify evidence</a>
+      <a class="btn" href="/evidence">Evidence records</a>
+      <a class="btn" href="/api/blockchain/download">Download blockchain</a>
+    </div>
+  </div>
+</div>
+</main>
+<script src="/app.js"></script>
+<script>
+
+const drop = setupDrop(document.getElementById("drop"));
+const out = document.getElementById("result");
+async function loadStats() {
+  try {
+    const s = await api("/stats");
+    document.getElementById("s-total").textContent = s.total_evidence;
+    document.getElementById("s-blocks").textContent = s.blocks;
+    const v = await api("/blockchain/validate");
+    const el = document.getElementById("s-valid");
+    el.textContent = v.valid ? "Valid" : "Broken";
+    el.className = "value " + (v.valid ? "ok" : "bad");
+  } catch (e) { out.innerHTML = `<div class="alert bad"><strong>Could not reach the server</strong>${esc(e.message)}</div>`; }
+}
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const v = (id) => document.getElementById(id).value.trim();
+  const missing = [["case_id","Case ID"],["investigator","Investigator name"],["description","Description"]].filter(([id]) => !v(id)).map(([,l]) => l);
+  if (!drop.file) missing.push("Evidence file");
+  if (missing.length) { out.innerHTML = `<div class="alert warn"><strong>Please fill in:</strong>${missing.join(", ")}</div>`; return; }
+  const btn = document.getElementById("submit");
+  btn.disabled = true; btn.textContent = "Registering…";
+  try {
+    const hash = await drop.hash();
+    const r = await api("/evidence", { method: "POST", body: JSON.stringify({ case_id: v("case_id"), investigator: v("investigator"), description: v("description"), filename: drop.file.name, file_hash: hash }) });
+    out.innerHTML = `<div class="alert ok"><strong>Evidence registered in block #${r.block.index}</strong><div class="meta mono">File hash: ${esc(r.block.file_hash)}<br>Block hash: ${esc(r.block.current_hash)}</div></div>`;
+    e.target.reset(); drop.reset(); loadStats();
+  } catch (err) {
+    out.innerHTML = `<div class="alert bad"><strong>Registration failed</strong>${esc(err.message)}</div>`;
+  } finally { btn.disabled = false; btn.textContent = "Register evidence"; }
+});
+loadStats();
+</script>
+</body>
+</html>
